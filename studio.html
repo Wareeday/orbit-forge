@@ -46,8 +46,9 @@ if(location.protocol==="file:"){$("source").hidden=true;$("offline").hidden=true
 const {instance:{exports:rust}}=await WebAssembly.instantiate(Uint8Array.from(atob("WASM_BINARY"),c=>c.charCodeAt(0)))
 let palette=0,timer
 const names=['Lyra','Aurelia','Oriel','Neris','Iona','Caelum','Eos','Solara','Nyx','Vesper']
+const layer=document.createElement('canvas')
 function paint(canvas,w,h,exporting=false){
- canvas.width=w;canvas.height=h
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;layer.width=w;layer.height=h}
  const ctx=canvas.getContext('2d')
  ctx.fillStyle='#06070d';ctx.fillRect(0,0,w,h)
  let n=+seed.value+1
@@ -62,7 +63,7 @@ function paint(canvas,w,h,exporting=false){
  const vertical=rings.ariaPressed==='true'?2.03*Math.hypot(Math.sin(angle),.263*Math.cos(angle)):1
  const radius=Math.min(h*(exporting ? .34 : .405),h*.48/vertical,w*(innerWidth<=800&&!exporting ? .235 : .18))
  const ptr=rust.render(w,h,radius,+seed.value,palette,tilt.value*Math.PI/180,sun.value*.015-.39,rings.ariaPressed==='true',phase)
- const layer=document.createElement('canvas');layer.width=w;layer.height=h
+ if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
  layer.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rust.memory.buffer,ptr,w*h*4),w,h),0,0)
  ctx.drawImage(layer,0,0)
 }
@@ -70,7 +71,7 @@ function draw(fast=false){
  clearTimeout(timer)
  $('world').textContent=names[seed.value%10]
  $('degrees').value=tilt.value+'°';$('percent').value=sun.value+'%'
- const k=Math.min(devicePixelRatio,(fast?580:1900)/sky.clientWidth,1600/sky.clientHeight)
+ const k=Math.min(devicePixelRatio,(fast&&!playing?960:1920)/sky.clientWidth,1600/sky.clientHeight)
  paint(sky,Math.round(sky.clientWidth*k),Math.round(sky.clientHeight*k))
  if(fast&&!playing)timer=setTimeout(()=>draw(),140)
 }
@@ -85,17 +86,19 @@ seed.onchange=()=>{seed.value=Math.min(999999,Math.max(0,Math.floor(+seed.value)
 sun.oninput=tilt.oninput=window.onresize=()=>draw(true)
 let phase=0, playing=false, exportingVideo=false, tick
 const play=$('play'), movie=$('movie')
-function animate(){
+let lastTime
+function animate(now){
  if(!playing)return
- phase=(phase+Math.PI/180)%(2*Math.PI)
- draw(true)
- tick=setTimeout(animate,50)
+ phase=(phase+Math.min(100,now-lastTime)*Math.PI/15000)%(2*Math.PI)
+ lastTime=now
+ draw()
+ tick=requestAnimationFrame(animate)
 }
 function toggle(){
  playing=!playing
  play.textContent=playing?'Pause':'Animate'
- clearTimeout(tick)
- if(playing)animate()
+ cancelAnimationFrame(tick)
+ if(playing){lastTime=performance.now();tick=requestAnimationFrame(animate)}
  else draw()
 }
 play.onclick=toggle
