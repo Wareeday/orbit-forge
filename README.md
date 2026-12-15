@@ -51,3 +51,9 @@ Open [localhost:3000](http://localhost:3000). The build embeds the compiled rend
 ## Usage
 
 Orbit Forge is free to download and use. You can use your exported wallpapers for free.
+
+## Report a problem
+
+[Browse open issues](https://github.com/Wareeday/orbit-forge/issues) or [file a bug report](https://github.com/Wareeday/orbit-forge/issues/new). Include your browser, device, planet seed, and steps to reproduce the problem. For rendering issues, attach a screenshot or short recording.
+
+[Issue #1](https://github.com/Wareeday/orbit-forge/issues/1) tracks automated tests for preview sharpness during rotation.
