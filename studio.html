@@ -1,0 +1,176 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Orbit Forge — Planet Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06070d;color:#faf7f4;font:14px Arial,sans-serif;--accent:#ff986b}
+main{height:100svh;min-height:590px;display:flex;flex-direction:column;padding:28px 4vw 22px}
+header,footer,section,button,.row,label{display:flex;align-items:center;gap:12px}header,footer,section{justify-content:space-between}
+header{font-size:21px;letter-spacing:-.7px;font-weight:600}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:40px;height:40px;color:var(--accent)}
+button,input,a{font:inherit;color:inherit}button,a{text-decoration:none;cursor:pointer}button{border:1px solid #ffffff27;background:#ffffff09;border-radius:30px;font-size:14px;padding:13px 21px;justify-content:center}button:hover,a:hover{filter:brightness(1.2);border-color:#ffffff65}
+#save{background:#fff6ec;color:#161418;font-weight:bold}
+article{position:relative;flex:1;min-height:0}
+canvas{position:absolute;top:0;left:-4vw;width:100vw;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{position:absolute;text-shadow:0 2px 8px #06070d,0 0 16px #06070d;bottom:7%;pointer-events:none}
+small,footer{font:12px monospace;text-transform:uppercase;letter-spacing:1.8px;color:#a7a6b1}
+aside small{color:var(--accent)}h1{font:normal clamp(48px,5vw,88px) Georgia;letter-spacing:-3px;margin:7px 0 14px}
+aside label{pointer-events:auto;color:#aaaab8;font:13px monospace}#seed{width:94px;background:none;border:0;border-bottom:1px solid #ffffff30;padding:5px;color:white}
+#shuffle{position:absolute;right:0;bottom:7%;background:#15151c}
+section{background:linear-gradient(110deg,#191921,#101017);border:1px solid #ffffff20;border-radius:22px;padding:22px 3vw;gap:3vw}
+.group{display:grid;gap:15px;flex:1}#colors{gap:12px}#colors button{padding:0;width:26px;height:26px;border:0}
+[aria-pressed=true].swatch{outline:2px solid #fff;outline-offset:4px}
+small{display:flex;justify-content:space-between}output{color:white;letter-spacing:0}input[type=range]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer;height:26px}
+#rings{width:49px;height:26px;padding:3px;justify-content:start;background:#40404a}#rings:before{content:'';background:white;border-radius:50%;width:18px;height:18px}
+#rings[aria-pressed=true]{background:var(--accent);justify-content:end}
+footer{padding:18px 3px 0;font-size:12px;letter-spacing:1.3px}footer span:before{content:'✦';color:var(--accent);margin-right:8px}
+@media(max-width:800px){main{padding:18px 5vw;min-height:670px}canvas{left:-5vw;height:78%}aside,#shuffle{bottom:4%}section{display:grid;grid-template-columns:1fr 1fr;padding:18px;gap:19px}#colors{gap:9px}#colors button{width:21px;height:21px}.group{gap:8px}.toggle{grid-area:1/2;justify-self:end}header{font-size:17px}.logo{width:30px}.row{gap:7px}button{font-size:12px;padding:11px 14px;gap:7px}h1{font-size:40px;margin:2px 0}small{font-size:12px}footer{font-size:12px;letter-spacing:0;flex-wrap:wrap;gap:10px}}
+@media(max-width:600px){footer span{display:none}}footer a{color:white;text-transform:none;font:14px Arial;letter-spacing:0}body{font-size:16px}.motion{position:absolute;top:3%;left:0;display:flex;gap:8px}.motion button{background:#11121a;padding:10px 16px}#movie{color:var(--accent)}button:disabled{opacity:.55}</style>
+<main>
+<header><div class=row><svg class=logo viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-32 20 20)"/><circle cx="32" cy="6" r="2" fill="currentColor"/></svg>Orbit Forge</div>
+<button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span id=caption>Export 4K</span></button></header>
+<article><canvas id=sky aria-label="Generated gas giant"></canvas>
+<div class=motion><button id=play>Animate</button><button id=movie title="15-second loop · 720p WebM">Live wallpaper</button></div><aside><small>Gas giant</small><h1 id=world>Vesper</h1><label>SEED <input id=seed type=number min=0 max=999999 value=48219></label></aside>
+<button id=shuffle><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg>Shuffle</button></article>
+<section>
+<div class=group><small>Palette</small><div id=colors class=row></div></div>
+<div class=group><small>Axial tilt <output id=degrees></output></small><input aria-label="Axial tilt" id=tilt type=range min=-65 max=65 value=23></div>
+<div class=group><small>Sunlight <output id=percent></output></small><input aria-label=Sunlight id=sun type=range value=59></div>
+<div class="group toggle"><small>Rings</small><button id=rings aria-label=Rings aria-pressed=true></button></div>
+</section>
+<footer><span>Rust / WASM</span><a id="offline" download="Orbit-Forge.html" href="index.html">Save offline</a><a download href="orbit-forge.zip" id=source>Free app + source (.zip)</a></footer>
+</main>
+<script type=module>
+const $=id=>document.getElementById(id)
+const [sky,seed,tilt,sun,rings,save]=['sky','seed','tilt','sun','rings','save'].map($)
+if(location.protocol==="file:"){$("source").hidden=true;$("offline").hidden=true}
+const {instance:{exports:rust}}=await WebAssembly.instantiate(Uint8Array.from(atob("WASM_BINARY"),c=>c.charCodeAt(0)))
+let palette=0,timer
+const names=['Lyra','Aurelia','Oriel','Neris','Iona','Caelum','Eos','Solara','Nyx','Vesper']
+function paint(canvas,w,h,exporting=false){
+ canvas.width=w;canvas.height=h
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#06070d';ctx.fillRect(0,0,w,h)
+ let n=+seed.value+1
+ function rand(){n=Math.imul(n,1664525)+1013904223>>>0;return n/4294967296}
+ for(let i=0;i<w*h/970;i++){
+ const x=rand()*w,y=rand()*h,size=(.25+rand()**6*1.15)*Math.max(1,h/820)
+ ctx.fillStyle='rgba(220,227,255,'+(.2+.71*rand())+')'
+ ctx.beginPath();ctx.arc(x,y,size,0,7);ctx.fill()
+ if(i%68===0){ctx.fillRect(x-4*size,y-.4,size*8,.8);ctx.fillRect(x-.4,y-4*size,.8,size*8)}
+ }
+ const angle=tilt.value*Math.PI/180
+ const vertical=rings.ariaPressed==='true'?2.03*Math.hypot(Math.sin(angle),.263*Math.cos(angle)):1
+ const radius=Math.min(h*(exporting ? .34 : .405),h*.48/vertical,w*(innerWidth<=800&&!exporting ? .235 : .18))
+ const ptr=rust.render(w,h,radius,+seed.value,palette,tilt.value*Math.PI/180,sun.value*.015-.39,rings.ariaPressed==='true',phase)
+ const layer=document.createElement('canvas');layer.width=w;layer.height=h
+ layer.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rust.memory.buffer,ptr,w*h*4),w,h),0,0)
+ ctx.drawImage(layer,0,0)
+}
+function draw(fast=false){
+ clearTimeout(timer)
+ $('world').textContent=names[seed.value%10]
+ $('degrees').value=tilt.value+'°';$('percent').value=sun.value+'%'
+ const k=Math.min(devicePixelRatio,(fast?580:1900)/sky.clientWidth,1600/sky.clientHeight)
+ paint(sky,Math.round(sky.clientWidth*k),Math.round(sky.clientHeight*k))
+ if(fast&&!playing)timer=setTimeout(()=>draw(),140)
+}
+;['#ff986b','#54dace','#c399ff','#f5c471','#96bfff'].forEach((color,i)=>{
+ const b=document.createElement('button');b.className='swatch';b.title=['Ember','Lagoon','Orchid','Honey','Glacier'][i];b.style.background='linear-gradient(135deg,white -28%,'+color+' 45%,#151025 115%)';b.ariaPressed=i===0
+ b.onclick=()=>{palette=i;document.body.style.setProperty('--accent',color);for(const el of $('colors').children)el.ariaPressed=el===b;draw()}
+ $('colors').append(b)
+})
+rings.onclick=()=>{rings.ariaPressed=rings.ariaPressed!=='true';draw()}
+$('shuffle').onclick=()=>{seed.value=Math.floor(Math.random()*1e6);draw()}
+seed.onchange=()=>{seed.value=Math.min(999999,Math.max(0,Math.floor(+seed.value)));draw()}
+sun.oninput=tilt.oninput=window.onresize=()=>draw(true)
+let phase=0, playing=false, exportingVideo=false, tick
+const play=$('play'), movie=$('movie')
+function animate(){
+ if(!playing)return
+ phase=(phase+Math.PI/180)%(2*Math.PI)
+ draw(true)
+ tick=setTimeout(animate,50)
+}
+function toggle(){
+ playing=!playing
+ play.textContent=playing?'Pause':'Animate'
+ clearTimeout(tick)
+ if(playing)animate()
+ else draw()
+}
+play.onclick=toggle
+
+// EBML elements with a four-byte size field. One cluster covers the entire loop.
+function webm(blocks){
+ const bytes=(...args)=>new Uint8Array(args)
+ const str=s=>new TextEncoder().encode(s)
+ function el(id,...body){
+  const size=body.reduce((sum,b)=>sum+(b.size??b.length),0)
+  return new Blob([bytes(...id.match(/../g).map(x=>parseInt(x,16))),bytes(16,size>>16,size>>8,size),...body])
+ }
+ const header=el('1a45dfa3',el('4286',bytes(1)),el('42f7',bytes(1)),el('42f2',bytes(4)),el('42f3',bytes(8)),el('4282',str('webm')),el('4287',bytes(2)),el('4285',bytes(2)))
+ const duration=new Uint8Array(8)
+ new DataView(duration.buffer).setFloat64(0,15000)
+ const info=el('1549a966',el('2ad7b1',bytes(15,66,64)),el('4489',duration),el('4d80',str('Orbit Forge')),el('5741',str('Orbit Forge')))
+ const tracks=el('1654ae6b',el('ae',el('d7',bytes(1)),el('73c5',bytes(1)),el('83',bytes(1)),el('86',str('V_VP8')),el('e0',el('b0',bytes(5,0)),el('ba',bytes(2,208)))))
+ return new Blob([header,el('18538067',info,tracks,el('1f43b675',el('e7',bytes(0)),...blocks.map(([t,key,data])=>el('a3',bytes(129,t>>8,t,key?128:0),data))))],{type:'video/webm'})
+}
+movie.onclick=async()=>{
+ if(exportingVideo){exportingVideo=false;return}
+ if(!window.VideoEncoder)return alert('Use a current Chrome or Edge browser with WebCodecs to export video.')
+ const resume=playing
+ if(resume)toggle()
+ const startPhase=phase, blocks=[],canvas=document.createElement('canvas')
+ let encoder, failure
+ exportingVideo=true
+ clearTimeout(timer)
+ const controls=document.querySelectorAll('button:not(#movie),input')
+ controls.forEach(e=>e.disabled=true)
+ sky.style.pointerEvents='none'
+ try{
+ encoder=new VideoEncoder({output(chunk){
+ const buf=new Uint8Array(chunk.byteLength);chunk.copyTo(buf)
+ blocks.push([Math.round(chunk.timestamp/1000),chunk.type==='key',buf])
+ },error(e){failure=e}})
+ encoder.configure({codec:'vp8',width:1280,height:720,bitrate:5000000,framerate:20})
+ for(let i=0;i<300;i++){
+ if(!exportingVideo)return
+ if(failure)throw failure
+ movie.textContent='Cancel '+Math.floor(i/3)+'%'
+ phase=startPhase+i*2*Math.PI/300
+ paint(canvas,1280,720,true)
+ const frame=new VideoFrame(canvas,{timestamp:i*50000,duration:50000})
+ encoder.encode(frame,{keyFrame:i%60===0});frame.close()
+ if(encoder.encodeQueueSize>5)await encoder.flush()
+ await new Promise(r=>setTimeout(r,0))
+ }
+ await encoder.flush()
+ if(!exportingVideo)return
+ if(blocks.length!==300)throw Error('Incomplete video')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(webm(blocks));a.download=$('world').textContent+'-'+seed.value+'.webm';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch(e){alert('Video export failed. Try Chrome or Edge. '+e.message)}
+ finally{
+ if(encoder&&encoder.state!=='closed')encoder.close()
+ phase=startPhase;exportingVideo=false;movie.textContent='Live wallpaper'
+ controls.forEach(e=>e.disabled=false);sky.style.pointerEvents=''
+ if(resume)toggle();else draw()
+ }
+}
+
+let start
+sky.onpointerdown=e=>{start=[e.clientX,+tilt.value];sky.setPointerCapture(e.pointerId)}
+sky.onpointermove=e=>{if(sky.hasPointerCapture(e.pointerId)){tilt.value=start[1]+(e.clientX-start[0])*.25;draw(true)}}
+save.onclick=async()=>{
+ save.disabled=true;$('caption').textContent='Rendering…'
+ const file=$('world').textContent+'-'+seed.value+'.png'
+ await new Promise(resolve=>setTimeout(resolve,40))
+ try{
+ const canvas=document.createElement('canvas');paint(canvas,3840,2160,true)
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }finally{save.disabled=false;$('caption').textContent='Export 4K'}
+}
+draw()
+</script></html>
