@@ -24,11 +24,14 @@ small{display:flex;justify-content:space-between}output{color:white;letter-spaci
 #rings[aria-pressed=true]{background:var(--accent);justify-content:end}
 footer{padding:18px 3px 0;font-size:12px;letter-spacing:1.3px}footer span:before{content:'✦';color:var(--accent);margin-right:8px}
 @media(max-width:800px){main{padding:18px 5vw;min-height:670px}canvas{left:-5vw;height:78%}aside,#shuffle{bottom:4%}section{display:grid;grid-template-columns:1fr 1fr;padding:18px;gap:19px}#colors{gap:9px}#colors button{width:21px;height:21px}.group{gap:8px}.toggle{grid-area:1/2;justify-self:end}header{font-size:17px}.logo{width:30px}.row{gap:7px}button{font-size:12px;padding:11px 14px;gap:7px}h1{font-size:40px;margin:2px 0}small{font-size:12px}footer{font-size:12px;letter-spacing:0;flex-wrap:wrap;gap:10px}}
-@media(max-width:600px){footer span{display:none}}footer a{color:white;text-transform:none;font:14px Arial;letter-spacing:0}body{font-size:16px}.motion{position:absolute;top:3%;left:0;display:flex;gap:8px}.motion button{background:#11121a;padding:10px 16px}#movie{color:var(--accent)}button:disabled{opacity:.55}</style>
+@media(max-width:600px){footer span{display:none}}footer a{color:white;text-transform:none;font:14px Arial;letter-spacing:0}body{font-size:16px}.motion{position:absolute;top:3%;left:0;display:flex;gap:8px}.motion button{background:#11121a;padding:10px 16px}#movie{color:var(--accent)}button:disabled{opacity:.55}
+#sky:focus-visible{outline:3px solid white;outline-offset:-5px}
+</style>
 <main>
 <header><div class=row><svg class=logo viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-32 20 20)"/><circle cx="32" cy="6" r="2" fill="currentColor"/></svg>Orbit Forge</div>
 <button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span id=caption>Export 4K</span></button></header>
-<article><canvas id=sky aria-label="Generated gas giant"></canvas>
+<article><canvas id=sky tabindex="0" aria-label="Generated gas giant" aria-describedby="sky-help"></canvas>
+<span id=sky-help hidden>Left and right rotate the planet. Up and down adjust axial tilt.</span>
 <div class=motion><button id=play>Animate</button><button id=movie title="15-second loop · 720p WebM">Live wallpaper</button></div><aside><small>Gas giant</small><h1 id=world>Vesper</h1><label>SEED <input id=seed type=number min=0 max=999999 value=48219></label></aside>
 <button id=shuffle><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg>Shuffle</button></article>
 <section>
@@ -163,6 +166,19 @@ movie.onclick=async()=>{
 }
 
 let start
+sky.onkeydown=e=>{
+ if(exportingVideo||e.altKey||e.ctrlKey||e.metaKey)return
+ switch(e.key){
+  case 'ArrowLeft': phase-=Math.PI/36;break
+  case 'ArrowRight': phase+=Math.PI/36;break
+  case 'ArrowUp': tilt.stepUp();break
+  case 'ArrowDown': tilt.stepDown();break
+  default:return
+ }
+ e.preventDefault()
+ phase=(phase+2*Math.PI)%(2*Math.PI)
+ draw(true)
+}
 sky.onpointerdown=e=>{start=[e.clientX,+tilt.value];sky.setPointerCapture(e.pointerId)}
 sky.onpointermove=e=>{if(sky.hasPointerCapture(e.pointerId)){tilt.value=start[1]+(e.clientX-start[0])*.25;draw(true)}}
 save.onclick=async()=>{
